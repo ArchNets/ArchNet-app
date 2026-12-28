@@ -369,22 +369,13 @@ jobs:
           mv archnet-android/app-arm64-v8a-apilatest-release.apk archnet-android/archnet-android-apilatest-arm64-v8a.apk
           mv archnet-android/app-x86_64-apilatest-release.apk archnet-android/archnet-android-apilatest-x86_64.apk
 
-      - name: Build release assets list
-        id: assets
+      - name: Check macOS artifact
+        id: macos_asset
         run: |
-          cat > assets.txt << 'EOF'
-          archnet-linux.zip
-          archnet-windows.zip
-          archnet-windows-setup/archnet-windows-setup.exe
-          archnet-android/archnet-android-api28-armeabi-v7a.apk
-          archnet-android/archnet-android-api28-arm64-v8a.apk
-          archnet-android/archnet-android-api28-x86_64.apk
-          archnet-android/archnet-android-apilatest-armeabi-v7a.apk
-          archnet-android/archnet-android-apilatest-arm64-v8a.apk
-          archnet-android/archnet-android-apilatest-x86_64.apk
-          EOF
           if [ -f archnet-macos/archnet-macos.dmg ]; then
-            echo "archnet-macos/archnet-macos.dmg" >> assets.txt
+            echo "has_dmg=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_dmg=false" >> $GITHUB_OUTPUT
           fi
 
       - name: Create GitHub Release and Upload All Assets
@@ -395,4 +386,21 @@ jobs:
           name: "v${{ env.version }}"
           body: "Automated release from ArchNet build"
           draft: false
-          files: assets.txt
+          files: |
+            archnet-linux.zip
+            archnet-windows.zip
+            archnet-windows-setup/archnet-windows-setup.exe
+            archnet-android/archnet-android-api28-armeabi-v7a.apk
+            archnet-android/archnet-android-api28-arm64-v8a.apk
+            archnet-android/archnet-android-api28-x86_64.apk
+            archnet-android/archnet-android-apilatest-armeabi-v7a.apk
+            archnet-android/archnet-android-apilatest-arm64-v8a.apk
+            archnet-android/archnet-android-apilatest-x86_64.apk
+
+      - name: Upload macOS DMG (if built)
+        if: steps.macos_asset.outputs.has_dmg == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          tag_name: "v${{ env.version }}"
+          files: archnet-macos/archnet-macos.dmg
